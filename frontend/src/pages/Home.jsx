@@ -1,5 +1,4 @@
 import { signInWithPopup } from 'firebase/auth'
-import React from 'react'
 import { auth, googleProvider } from '../../utils/firebase'
 import api from '../../utils/axios'
 import { FcGoogle } from "react-icons/fc";
@@ -10,7 +9,7 @@ import ChatArea from '../components/ChatArea';
 import Artifact from '../components/Artifact';
 
 function Home() {
-    const {userData}=useSelector(state=>state.user)
+    const {userData,authChecked}=useSelector(state=>state.user)
     const dispatch=useDispatch()
     const handleLogin = async (token) => {
         try {
@@ -27,7 +26,15 @@ function Home() {
         const token = await data.user.getIdToken()
         console.log(token)
         await handleLogin(token)
-        console.log(data)
+    }
+
+    const devLogin = async () => {
+        try {
+            const { data } = await api.post("/api/auth/dev-login")
+            dispatch(setUserdata(data))
+        } catch (error) {
+            console.log(error)
+        }
     }
     return (
         <div className='h-screen  flex bg-[#0d0f14] text-white overflow-hidden'>
@@ -39,7 +46,7 @@ function Home() {
 
 
 
-{!userData &&   <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur'>
+{authChecked && !userData &&   <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur'>
                 <div className='w-[340px] bg-[#13151c] border border-white/[0.08] rounded-2xl p-7 flex flex-col gap-5'>
                     <div className='flex flex-col gap-1'>
                         <h2 className='text-[17px] font-semibold text-slate-100 tracking-tight'>Welcome to BuddyAI</h2>
@@ -50,6 +57,10 @@ function Home() {
                         <FcGoogle size={15} />
                         Continue With Google
                     </button>
+
+                    {import.meta.env.DEV && <button className='w-full py-[11px] rounded-xl text-sm font-medium text-slate-300 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] transition-all duration-150 cursor-pointer' onClick={devLogin}>
+                        Continue as Dev
+                    </button>}
                 </div>
             </div>}
           

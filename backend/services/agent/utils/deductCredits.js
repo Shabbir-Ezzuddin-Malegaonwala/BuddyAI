@@ -5,7 +5,11 @@ export const deductCredits=async (userId,agent)=>{
        const {data}=await axios.post(`${process.env.AUTH_SERVICE}/deduct-credits`,{userId,agent})
        return data
     } catch (error) {
-        console.log(error)
-        return null
+        if(error.response?.status===402){
+            const noCredits=new Error("Not enough credits")
+            noCredits.data=error.response.data
+            throw noCredits
+        }
+        throw error
     }
 }

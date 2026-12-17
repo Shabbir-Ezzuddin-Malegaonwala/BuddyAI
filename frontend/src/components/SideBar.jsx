@@ -1,12 +1,10 @@
-import React from 'react'
-import { Coins, LogOut, Menu, MessageSquare, PanelLeftIcon, PanelRight, PenBoxIcon, PenSquare, Plus, User, X } from "lucide-react"
+import { Coins, LogOut, Menu, MessageSquare, PanelLeftIcon, PanelRight, PenSquare, Plus, User, X } from "lucide-react"
 import { useState } from 'react'
 import { useEffect } from 'react'
 import { getConversations } from '../features/getConversations'
 import { useDispatch, useSelector } from 'react-redux'
-import { addConversation, setConversations, setSelectedConversation } from '../redux/conversationSlice'
+import { setConversations, setSelectedConversation } from '../redux/conversationSlice'
 
-import { createConversation } from '../features/createConversation'
 import logOut from '../features/logOut'
 import { setUserdata } from '../redux/userSlice'
 import BillingDrawer from './BillingDrawer'
@@ -24,12 +22,8 @@ function SideBar() {
             dispatch(setConversations(data))
         }
         getConv()
-    }, [userData?._id])
+    }, [userData?._id, dispatch])
 
-    const handleCreateConversation = async () => {
-        const data = await createConversation()
-        dispatch(addConversation(data))
-    }
 
 
 
@@ -54,6 +48,7 @@ function SideBar() {
                         const isActive = selectedConversation?._id == conv?._id
                         return (
                             <div
+                                key={conv?._id || i}
                                 onClick={() => dispatch(setSelectedConversation(conv))}
                                 className={`flex items-center gap-2.5 cursor-pointer mb-0.5 px-3 py-2.5 rounded-[10px] border transition-colors duration-150
                 ${isActive ? "bg-indigo-500/10 border-indigo-500/[0.18]"
@@ -165,6 +160,7 @@ function SideBar() {
                         const isActive = selectedConversation?._id == conv?._id
                         return (
                             <div
+                                key={conv?._id || i}
                                 onClick={() => dispatch(setSelectedConversation(conv))}
                                 className={`flex items-center gap-2.5 cursor-pointer mb-0.5 px-3 py-2.5 rounded-[10px] border transition-colors duration-150
                 ${isActive ? "bg-indigo-500/10 border-indigo-500/[0.18]"

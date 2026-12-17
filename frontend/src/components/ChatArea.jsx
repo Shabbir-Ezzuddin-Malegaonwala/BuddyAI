@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import Nav from './Nav'
 import MessageList from './MessageList'
 import ChatInput from './ChatInput'
@@ -15,7 +15,6 @@ function ChatArea() {
     if(selectedConversation){
       if(selectedConversation.title=="New Chat")return;
 const data=await getMessages(selectedConversation?._id)
-console.log(data)
       dispatch(setMessages(data))
       const latestArtifactMessage=[...data].reverse().find(msg=>msg.artifacts && msg.artifacts.length>0)
       dispatch(setArtifacts(latestArtifactMessage?.artifacts || []))
@@ -24,7 +23,9 @@ console.log(data)
   }
 
   getMesg()
-  },[selectedConversation?._id])
+  // Loading again when only the title changes would hide the message being sent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[selectedConversation?._id,dispatch])
   return (
     <div className='flex-1 flex flex-col min-w-0'>
       <Nav/>

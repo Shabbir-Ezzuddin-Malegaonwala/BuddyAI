@@ -1,5 +1,5 @@
 import { Check, Code2, Copy, Eye, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useSelector } from 'react-redux'
 import { AnimatePresence, easeInOut, motion } from "motion/react"
 import Editor from '@monaco-editor/react';
@@ -88,7 +88,7 @@ function Artifact() {
 
   }
 
-  const PanelContent = ({onClose}) => {
+  const renderPanel = (onClose) => {
     return (
       <>
         {!collapsed ? <div className='flex flex-col h-full bg-[#0d0f14]'>
@@ -134,7 +134,7 @@ function Artifact() {
           {tab === "code" && <div className='flex h-auto border-b border-white/[0.06] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0'>
             {
               artifacts[0]?.files?.map((f, index) => (
-                <button
+                <button key={f.name}
                   onClick={() => setActiveFile(index)}
                   className={`px-4 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 border-r border-white/[0.05] relative cursor-pointer bg-transparent   ${activeFile === index ? "text-indigo-400" : "text-slate-500 hover:text-slate-300"}`}
                 >
@@ -216,7 +216,7 @@ function Artifact() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={() => setMobileOpen(false)} className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
 
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ duration: 0.25, ease: "easeInOut" }} className="lg:hidden fixed inset-y-0 right-0 z-50 w-[88vw] max-w-[420px] border-l border-white/[0.06] overflow-hidden">
-            <PanelContent onClose={()=>setMobileOpen(false)}/>
+            {renderPanel(()=>setMobileOpen(false))}
           </motion.div>
 
         </>
@@ -234,7 +234,7 @@ function Artifact() {
         }}
         className='hidden lg:flex h-full border-l border-white/[0.06] flex-col overflow-hidden shrink-0 '>
 
-        <PanelContent />
+        {renderPanel()}
       </motion.div>
     </>
   )

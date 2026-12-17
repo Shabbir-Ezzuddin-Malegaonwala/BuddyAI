@@ -1,14 +1,7 @@
 import { getModel } from "../config/llmModels.js"
-import { agent } from "../controllers/agent.controller.js"
+import { contentToText } from "../utils/contentToText.js"
 
 export const router = async (state) => {
-
-  if (state.agent && state.agent !== "auto") {
-    return {
-      ...state,
-      agent: state.agent
-    }
-  }
 
   if(state.file){
 if(state.file.mimetype==="application/pdf"){
@@ -24,6 +17,13 @@ if(state.file.mimetype==="application/pdf"){
       agent:"imageAnalyzer"
     }
   }
+  }
+
+  if (state.agent && state.agent !== "auto") {
+    return {
+      ...state,
+      agent: state.agent
+    }
   }
 
   
@@ -89,12 +89,14 @@ User Query:
 `
 
   const response = await llm.invoke(prompt)
+  const text = contentToText(response.content).trim().toLowerCase()
+  const agentName = ["chat", "search", "coding", "pdf", "ppt", "vision"].find(name => text === name)
+    || ["coding", "search", "pdf", "ppt", "vision", "chat"].find(name => text.includes(name))
+    || "chat"
 
   return {
     ...state,
-    agent: response.content
-      .trim()
-      .toLowerCase()
+    agent: agentName
   }
 
 

@@ -1,22 +1,29 @@
-import { signInWithPopup } from 'firebase/auth'
-import React, { useEffect } from 'react'
-import { auth, googleProvider } from '../utils/firebase'
-import api from '../utils/axios'
+import { useEffect } from 'react'
+import { useDispatch } from 'react-redux'
 import Home from './pages/Home'
 import getCurrentUser from './features/getCurrentUser'
-import { useDispatch } from 'react-redux'
-import { setUserdata } from './redux/userSlice'
+import api from '../utils/axios'
+import { setAuthChecked, setUserdata } from './redux/userSlice'
 
 function App() {
 
 const dispatch=useDispatch()
 useEffect(()=>{
   const getUser=async ()=>{
-    const data=await getCurrentUser()
+    let data=await getCurrentUser()
+    if(!data && import.meta.env.DEV){
+      try {
+        const res=await api.post("/api/auth/dev-login")
+        data=res.data
+      } catch (error) {
+        console.log(error)
+      }
+    }
     dispatch(setUserdata(data))
+    dispatch(setAuthChecked(true))
   }
   getUser()
-},[])
+},[dispatch])
 
   return (
    <>

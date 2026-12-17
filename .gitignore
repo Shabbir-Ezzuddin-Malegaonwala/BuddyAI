@@ -69,3 +69,8 @@ firebase-adminsdk*.json
 # =========================
 .cache/
 tmp/
+# Uploads waiting to be read
+temp/
+Extra-Keys.txt
+!.env.example
+!**/.env.example

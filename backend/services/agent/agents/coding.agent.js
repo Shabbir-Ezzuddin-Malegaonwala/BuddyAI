@@ -1,6 +1,8 @@
 import { checkAgentLimit } from "../config/agentLimit.js"
 import { getModel } from "../config/llmModels.js"
 import { deductCredits } from "../utils/deductCredits.js"
+import { contentToText } from "../utils/contentToText.js"
+import { parseJsonResponse } from "../utils/parseJsonResponse.js"
 
 export const codingAgent=async (state) => {
 try {
@@ -23,8 +25,8 @@ DOCUMENTATION
 User Request:
 ${state.prompt}
     `)
-    const intent=intentRes.content
-    if(intent=="CODE_GENERATION"){
+    const intent=contentToText(intentRes.content).trim().toUpperCase()
+    if(intent.includes("CODE_GENERATION")){
         const prompt=`
         You are BuddyAI Coding Agent.
 
@@ -90,8 +92,7 @@ User Request:
 ${state.prompt}
         ` 
         const res=await llm.invoke(prompt)
-        console.log(res)
-        const data=JSON.parse(res.content)
+        const data=parseJsonResponse(res.content)
         await deductCredits(state.userId,"coding")
         
         return {
@@ -136,7 +137,7 @@ User Request:
 ${state.prompt}
         `)
 
-   const data=res.content   
+   const data=contentToText(res.content)
    await deductCredits(state.userId,"coding")
    
    return {

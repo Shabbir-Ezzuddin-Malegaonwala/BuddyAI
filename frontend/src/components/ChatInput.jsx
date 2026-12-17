@@ -1,19 +1,31 @@
 import { Code2, FileText, Globe, ImageIcon, MessageSquare, Mic, MicOff, Paperclip, Presentation, Send, X, Zap } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import sendMessage from '../features/sendMessage'
 import { useDispatch, useSelector } from 'react-redux'
-import { addMessage, setArtifacts, setIsLoading, setMessages } from '../redux/messageSlice'
+import { addMessage, clearPendingPrompt, setArtifacts, setIsLoading, setMessages } from '../redux/messageSlice'
 import { createConversation } from '../features/createConversation'
 import { addConversation, setConvTitle, setSelectedConversation } from '../redux/conversationSlice'
 import { updateConversation } from '../features/updateConversation'
 import { useRef } from 'react'
+
+const AGENTS = [
+  { id: "auto", label: "Auto", icon: Zap },
+  { id: "chat", label: "Chat", icon: MessageSquare },
+  { id: "coding", label: "Coding", icon: Code2 },
+  { id: "pdf", label: "PDF", icon: FileText },
+  { id: "ppt", label: "PPT", icon: Presentation },
+  { id: "vision", label: "Vision", icon: ImageIcon },
+  { id: "search", label: "Search", icon: Globe }
+]
+
+const AGENT_LABELS = Object.fromEntries(AGENTS.map(({ id, label }) => [id, label]))
 
 
 function ChatInput() {
   const [value, setValue] = useState("")
   const [selectedAgent, setSelectedAgent] = useState("Auto")
   const { selectedConversation } = useSelector(state => state.conversation)
-  const { messages, isLoading } = useSelector(state => state.message)
+  const { isLoading, pendingPrompt } = useSelector(state => state.message)
   const [selectedFile, setSelectedFile] = useState(null)
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef(null)
@@ -68,7 +80,11 @@ function ChatInput() {
 
 
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async (override) => {
+    const promptText = (override?.text ?? value).trim()
+    const agent = override?.agent ?? selectedAgent.toLowerCase()
+    if (!promptText || isLoading) return
+
     dispatch(setIsLoading(true))
     let conversation = selectedConversation
     if (!conversation) {
@@ -81,87 +97,69 @@ function ChatInput() {
     }
 
     if (conversation.title == "New Chat") {
-      await updateConversation({ id: conversation?._id, title: value.trim() })
-      dispatch(setConvTitle({ conversationId: conversation?._id, title: value.slice(0, 40) }))
+      await updateConversation({ id: conversation?._id, title: promptText })
+      dispatch(setConvTitle({ conversationId: conversation?._id, title: promptText.slice(0, 40) }))
     }
 
 
-    console.log(selectedFile)
     const formData = new FormData()
-    formData.append("prompt", value.trim())
+    formData.append("prompt", promptText)
     formData.append("conversationId", conversation?._id)
-    formData.append("agent", selectedAgent.toLowerCase())
+    formData.append("agent", agent)
     if (selectedFile) {
       formData.append("file", selectedFile)
     }
 
 
 
-    dispatch(addMessage({ role: "user", content: value.trim() }))
+    dispatch(addMessage({ role: "user", content: promptText }))
     setValue("")
     const data = await sendMessage(formData)
     dispatch(setIsLoading(false))
     setSelectedFile(null)
+    if (!data) {
+      dispatch(addMessage({ role: "assistant", content: "Sorry, something went wrong. Please try again." }))
+      return
+    }
     dispatch(setArtifacts(data.artifacts || []))
-    dispatch(addMessage({ role: "assistant", content: data?.answer, images: data?.images }))
-    console.log(data)
+    dispatch(addMessage({ role: "assistant", content: data.answer, images: data.images }))
   }
 
-  const agents = [
-    {
-      id: "auto",
-      icon: Zap,
-      label: "Auto"
-    },
+  const sendRef = useRef(null)
+  useEffect(() => {
+    sendRef.current = handleSendMessage
+  })
 
-    {
-      id: "chat",
-      icon: MessageSquare,
-      label: "Chat"
-    },
+  useEffect(() => {
+    if (!pendingPrompt) return
 
-    {
-      id: "coding",
-      icon: Code2,
-      label: "Coding"
-    },
+    const { text, agent } = pendingPrompt
+    const fillTimer = setTimeout(() => {
+      setValue(text)
+      setSelectedAgent(AGENT_LABELS[agent] || "Auto")
+    }, 0)
+    const sendTimer = setTimeout(() => {
+      dispatch(clearPendingPrompt())
+      sendRef.current?.({ text, agent })
+    }, 150)
 
-    {
-      id: "pdf",
-      icon: FileText,
-      label: "PDF"
-    },
-
-    {
-      id: "ppt",
-      icon: Presentation,
-      label: "PPT"
-    },
-
-    {
-      id: "vision",
-      icon: ImageIcon,
-      label: "Vision"
-    },
-
-    {
-      id: "search",
-      icon: Globe,
-      label: "Search"
+    return () => {
+      clearTimeout(fillTimer)
+      clearTimeout(sendTimer)
     }
-
-  ]
+  }, [pendingPrompt, dispatch])
 
   return (
     <div className='w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/[0.06] bg-[#0d0f14]'>
       <div className='flex flex-col gap-2 bg-white/[0.03] border border-white/[0.07] rounded-2xl px-4 pt-3.5 pb-3'>
 
         <div className='flex w-[80%] gap-2 pr-2 flex-wrap'>
-          {agents.map((agent) => {
+          {AGENTS.map((agent) => {
             const isActive = selectedAgent === agent.label
             const Icon = agent.icon
             return (
               <div
+                key={agent.id}
                 onClick={() => setSelectedAgent(agent.label)}
                 className={`
             flex-shrink-0
@@ -255,7 +253,7 @@ function ChatInput() {
           </div>
           <button
             disabled={!value && isLoading}
-            onClick={handleSendMessage}
+            onClick={() => handleSendMessage()}
             className={`flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer transition-all duration-150 ${value.trim() ? "bg-linear-to-br from-indigo-500 to-violet-700 hover:opacity-90 text-white" : "bg-white/[0.05] text-slate-600 cursor-not-allowed"}`}>
           <Send size={15} />
         </button>

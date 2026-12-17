@@ -8,7 +8,6 @@ export const searchAgent = async (state) => {
             query: state.prompt
         })
         await deductCredits(state.userId, "search")
-        console.log(results)
         return {
             ...state,
             searchResults: results,

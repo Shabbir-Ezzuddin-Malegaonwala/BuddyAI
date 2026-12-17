@@ -1,5 +1,6 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages"
 import { getModel } from "../config/llmModels.js"
+import { contentToText } from "../utils/contentToText.js"
 import { getMemory } from "../config/memory.js"
 import { deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
@@ -14,7 +15,7 @@ export const chatAgent = async (state) => {
 
          const llm = await getModel("chat")
 
-    const history = await getMemory(state.conversationId)
+    const history = await getMemory(state.conversationId,state.userId)
 
    const searchContext=state.searchResults?`
    Web Search Results:
@@ -78,7 +79,7 @@ Answer the user using only the above search results.
    
     return {
         ...state,
-        aiResponse: response.content,
+        aiResponse: contentToText(response.content),
         
     }
     } catch (error) {

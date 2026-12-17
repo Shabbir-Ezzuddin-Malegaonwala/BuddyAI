@@ -1,15 +1,16 @@
-import fs, { stat } from "fs"
+import fs from "fs/promises"
 import {PDFParse} from "pdf-parse"
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters"
-import { vectorStore } from "../config/vectorDb.js"
+import { findRelevant } from "../utils/findRelevant.js"
 import { getModel } from "../config/llmModels.js"
 import { HumanMessage, SystemMessage } from "@langchain/core/messages"
+import { contentToText } from "../utils/contentToText.js"
 import { deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 export const pdfRag=async (state)=>{
    try {
     await checkAgentLimit(state.userId,"pdf")
-      const buffer=fs.readFileSync(state.file.path)
+      const buffer=await fs.readFile(state.file.path)
       const pdf=new PDFParse({
         data:buffer
       })
@@ -22,13 +23,10 @@ export const pdfRag=async (state)=>{
         chunkOverlap:200
       })
 
-      const docs=await spilliter.createDocuments([text])
-      const collectionName=`pdf-${Date.now()}`;
-      const store=await vectorStore(docs,collectionName)
-
-      const relevantDocs=await store.similaritySearch(state.prompt,5)
-      
-      const context=relevantDocs.map(d=>d.pageContent).join("\n\n")
+      const chunks=await spilliter.splitText(text)
+      // Short files fit in one question, so they need no search.
+      const relevant=chunks.length<=5?chunks:await findRelevant(chunks,state.prompt)
+      const context=relevant.join("\n\n")
       
       const llm=await getModel("pdf-rag")
 
@@ -57,10 +55,9 @@ new HumanMessage(`
 
       const response=await llm.invoke(messages)
       await deductCredits(state.userId,"pdf")
-      console.log(response)
       return {
         ...state,
-        aiResponse:response.content
+        aiResponse:contentToText(response.content)
       }
 
 
@@ -71,8 +68,6 @@ new HumanMessage(`
             ...state,
             aiResponse:error?.data?.message || "failed to analyze pdf"
         }
-   }finally{
-         fs.unlinkSync(state.file.path)
    }
 
 

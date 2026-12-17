@@ -5,8 +5,8 @@ const messageSlice=createSlice({
     initialState:{
       messages:[],
       artifacts:[],
-      isLoading:false
-      
+      isLoading:false,
+      pendingPrompt:null
     },
     reducers:{
        setMessages:(state,action)=>{
@@ -20,13 +20,18 @@ const messageSlice=createSlice({
        },
        setIsLoading:(state,action)=>{
         state.isLoading=action.payload
+       },
+       setPendingPrompt:(state,action)=>{
+        state.pendingPrompt=action.payload
+       },
+       clearPendingPrompt:(state)=>{
+        state.pendingPrompt=null
        }
-      
 
     }
    
 })
 
-export const {setMessages,addMessage,setArtifacts,setIsLoading}=messageSlice.actions 
+export const {setMessages,addMessage,setArtifacts,setIsLoading,setPendingPrompt,clearPendingPrompt}=messageSlice.actions 
 export default messageSlice.reducer
 

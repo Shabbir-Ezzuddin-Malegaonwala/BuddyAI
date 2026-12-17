@@ -1,4 +1,5 @@
 import { getModel } from "../config/llmModels.js"
+import { contentToText } from "../utils/contentToText.js"
 import axios from "axios"
 import { uploadToS3 } from "../utils/uploadToS3.js"
 import { getFromS3 } from "../utils/getFromS3.js"
@@ -35,16 +36,18 @@ ${state.prompt}
 
         `)
 
-const prompt=res.content.trim()
+const prompt=contentToText(res.content).trim()
 
 const imageUrl=`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}`
 
-const imageRes=await axios.get(imageUrl,{responseType:"arraybuffer"})
+const imageRes=await axios.get(imageUrl,{responseType:"arraybuffer",timeout:180000})
 await deductCredits(state.userId,"vision")
 const buffer=Buffer.from(imageRes.data)
-const filename=`image-${Date.now()}.png`
+const contentType=(imageRes.headers["content-type"]||"image/jpeg").split(";")[0]
+const extension=contentType==="image/png"?"png":contentType==="image/webp"?"webp":"jpg"
+const filename=`image-${Date.now()}.${extension}`
 
-await uploadToS3(filename,buffer,"image/png")
+await uploadToS3(filename,buffer,contentType)
 const downloadUrl=await getFromS3(filename,24*60)
 
 return {
@@ -54,7 +57,7 @@ return {
 
 📥 [Download Image](${downloadUrl})
 
-⏳ Link expires in 10 minutes.`
+⏳ Link expires in 24 hours.`
 }
     } catch (error) {
        console.log(error)

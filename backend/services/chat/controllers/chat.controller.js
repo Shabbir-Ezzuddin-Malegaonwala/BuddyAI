@@ -1,10 +1,12 @@
 import Conversation from "../models/coversation.model.js"
 import Message from "../models/message.model.js"
 
+const ownsConversation=(conversationId,userId)=>
+    Conversation.exists({_id:conversationId,userId:String(userId)})
+
 export const createConversation=async (req,res) => {
   try {
     const userId=req.headers["x-user-id"]
-    console.log("userId",userId)
     const conversation=await Conversation.create({
         userId:userId
     })
@@ -18,7 +20,6 @@ export const createConversation=async (req,res) => {
 export const getConversations=async (req,res) => {
   try {
     const userId=req.headers["x-user-id"]
-    console.log("userId",userId)
     const conversations=await Conversation.find({
         userId:userId
     }).sort({updatedAt:-1})
@@ -32,9 +33,12 @@ export const getConversations=async (req,res) => {
 export const updateConversation=async (req,res) => {
   try {
     const {id,title}=req.body
-    const conversation=await Conversation.findByIdAndUpdate(id,{
-        title
+    const conversation=await Conversation.findOneAndUpdate({_id:id,userId:req.headers["x-user-id"]},{
+        title:String(title).slice(0,80)
     })
+    if(!conversation){
+        return res.status(404).json({message:"Conversation not found"})
+    }
 
     return res.status(200).json(conversation)
   } catch (error) {
@@ -45,6 +49,9 @@ export const updateConversation=async (req,res) => {
 export const saveMessage=async (req,res) => {
     try {
         const {conversationId,role,content,images,artifacts}=req.body
+        if(!await ownsConversation(conversationId,req.headers["x-user-id"])){
+            return res.status(404).json({message:"Conversation not found"})
+        }
         const message=await Message.create({
             conversationId,
             content,
@@ -60,7 +67,9 @@ export const saveMessage=async (req,res) => {
 
 export const getMessages=async (req,res) => {
     try {
-        
+        if(!await ownsConversation(req.params.conversationId,req.headers["x-user-id"])){
+            return res.status(404).json({message:"Conversation not found"})
+        }
         const messages=await Message.find({
             conversationId:req.params.conversationId   
         })
